@@ -25,3 +25,13 @@ I implemented the **Strategy Pattern** via the `IPricingStrategy` interface (`Pe
 - **Adding a New Pricing Model (e.g., "Buy 2 Get 1 Free"):** Create a new class implementing `IPricingStrategy` and pass it into the `Fruit` constructor.
 - **Adding Order-Wide Promotions (e.g., Loyalty Pricing):** Introduce an `IOrderDiscountStrategy` interface.
 - **Adding a New Product Type (e.g., Vegetables):** Extend `BaseProduct` to create a new product class, and implement the appropriate pricing strategy.
+
+## Running the Application
+
+1. Clone the repository.
+2. Open the solution in Visual Studio or your preferred IDE.
+3. Build the solution to restore dependencies.
+4. Run the application. You will be prompted to enter fruit orders in the console.
+5. Follow the on-screen instructions to complete your order.
+
+![POS Screenshot](./POS.png)
