@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="ClassDiagram.png" />
+    <File Path="README.md" />
+    <File Path="UML.txt" />
+  </Folder>
+  <Project Path="OriginEnergy.BusinessLogic.Tests/OriginEnergy.BusinessLogic.Tests.csproj" />
+  <Project Path="OriginEnergy.BusinessLogic/OriginEnergy.BusinessLogic.csproj" />
+</Solution>

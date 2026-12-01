@@ -1,0 +1,75 @@
+@startuml
+interface IPricingStrategy
+{
+  +decimal CalculatePrice(decimal basePrice, decimal quantityOrWeight)
+}
+
+class PerUnitPricingStrategy implements  IPricingStrategy
+{
+    +public decimal CalculatePrice(decimal basePrice, decimal quantity)    
+}
+
+class PerWeightPricingStrategy implements IPricingStrategy
+{
+    +public decimal CalculatePrice(decimal basePrice, decimal weightInKg)
+}
+
+class BulkDiscountWeightPricingStrategy implements IPricingStrategy
+{
+    +public BulkDiscountWeightPricingStrategy(decimal discountThresholdKg, decimal discountPercentage)
+
+    +public decimal CalculatePrice(decimal basePrice, decimal weightInKg)
+}
+
+PerWeightPricingStrategy -[hidden]d-> BaseProduct : next step
+
+abstract class BaseProduct
+{
+    +public string Name { get; }
+    +public decimal BasePrice { get; }
+    +public IPricingStrategy PricingStrategy { get; }
+
+    +protected BaseProduct(string name, decimal basePrice, IPricingStrategy pricingStrategy)
+
+    +public virtual decimal CalculateCost(decimal quantityOrWeight)
+}
+
+class Fruit extends BaseProduct
+{
+    +public Fruit(string name, decimal basePrice, IPricingStrategy pricingStrategy)
+}
+
+Fruit -[hidden]d-> OrderItem : next step
+
+class OrderItem
+{
+    +public BaseProduct Product { get; }
+    +public decimal QuantityOrWeight { get; }
+
+    +public OrderItem(BaseProduct product, decimal quantityOrWeight)
+
+    +public decimal GetTotalCost()
+}
+
+OrderItem -[hidden]d-> IOrderService : next step
+
+interface IOrderService
+{
+    +IReadOnlyList<OrderItem> Items { get; }
+
+    +void AddItem<TProduct>(TProduct product, decimal quantityOrWeight) where TProduct : BaseProduct
+
+    +decimal CalculateTotal();
+
+    +void PrintReceipt();
+}
+
+class OrderService implements IOrderService
+{
+    +public void AddItem<TProduct>(TProduct product, decimal quantityOrWeight) where TProduct : BaseProduct
+
+    +public decimal CalculateTotal()
+
+    +public void PrintReceipt()
+}
+@enduml
