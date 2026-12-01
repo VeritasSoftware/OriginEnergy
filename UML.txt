@@ -14,6 +14,9 @@ class PerWeightPricingStrategy implements IPricingStrategy
     +public decimal CalculatePrice(decimal basePrice, decimal weightInKg)
 }
 
+PerUnitPricingStrategy -[hidden]down-> BulkDiscountWeightPricingStrategy
+PerWeightPricingStrategy -[hidden]down-> BulkDiscountWeightPricingStrategy
+
 class BulkDiscountWeightPricingStrategy implements IPricingStrategy
 {
     +public BulkDiscountWeightPricingStrategy(decimal discountThresholdKg, decimal discountPercentage)
@@ -21,7 +24,7 @@ class BulkDiscountWeightPricingStrategy implements IPricingStrategy
     +public decimal CalculatePrice(decimal basePrice, decimal weightInKg)
 }
 
-PerWeightPricingStrategy -[hidden]d-> BaseProduct : next step
+BulkDiscountWeightPricingStrategy -[hidden]d-> BaseProduct : next step
 
 abstract class BaseProduct
 {
