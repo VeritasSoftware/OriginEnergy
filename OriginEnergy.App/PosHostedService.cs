@@ -37,7 +37,6 @@ public class PosHostedService : BackgroundService
     {
         await Task.Yield();
 
-        // Allow host startup logs (including "Content root path:") to be queued first
         await Task.Delay(1000, stoppingToken);
 
         Console.WriteLine(Environment.NewLine);
@@ -45,112 +44,128 @@ public class PosHostedService : BackgroundService
         Console.WriteLine("=========== Fruit Shop POS Hosted Service Started ===========");
         Console.WriteLine("Type 'quit' at any prompt (or press Ctrl+C) to stop the POS.");
         Console.WriteLine("=============================================================");
-        // Allow the ConsoleLogger background thread to flush the banner before the interactive prompt
+
         await Task.Delay(50, stoppingToken);
 
         int customerCounter = 1;
 
         while (!stoppingToken.IsCancellationRequested)
         {
-            Console.Write("\nStart a new customer order? (y/n or 'quit'): ");
-            string? startInput = ReadInputOrQuit(stoppingToken);
-
-            if (startInput is null || startInput is "n" or "no")
+            try
             {
-                _appLifetime.StopApplication();
-                break;
-            }
+                Console.Write("\nStart a new customer order? (y/n or 'quit'): ");
+                string? startInput = ReadInputOrQuit(stoppingToken);
 
-            if (startInput is not ("y" or "yes"))
-            {
-                _logger.LogWarning("Invalid input. Please enter 'y' for yes, 'n' for no, or 'quit' to exit.");
-                continue;
-            }
-
-            Console.Write($"Enter customer name (press Enter for 'Customer #{customerCounter}', or 'quit'): ");
-            string? nameInput = ReadInputOrQuit(stoppingToken, preserveCase: true);
-
-            if (nameInput is null)
-            {
-                break;
-            }
-
-            string customerName = string.IsNullOrWhiteSpace(nameInput) ? $"Customer #{customerCounter}" : nameInput;
-            customerCounter++;
-
-            var currentOrder = _serviceProvider.GetRequiredService<IOrderService>();
-            Console.WriteLine($"\n--- Serving {customerName} ---");
-
-            while (!stoppingToken.IsCancellationRequested)
-            {
-                Console.WriteLine("\nAvailable Fruits:");
-                for (int i = 0; i < _catalog.Count; i++)
+                if (startInput is null || startInput is "n" or "no")
                 {
-                    var fruit = _catalog[i];
-                    string unitLabel = fruit.PricingStrategy is PerUnitPricingStrategy ? "per item" : "per kg";
-                    Console.WriteLine($"{i + 1}. {fruit.Name} ({fruit.BasePrice:C} {unitLabel})");
-                }
-                Console.WriteLine("0. Checkout & print receipt (or type 'quit' to abort & close POS)");
-
-                Console.Write("\nSelect a fruit by number: ");
-                string? selectionInput = ReadInputOrQuit(stoppingToken);
-
-                if (selectionInput is null)
-                {
-                    return;
+                    _appLifetime.StopApplication();
+                    break;
                 }
 
-                if (!int.TryParse(selectionInput, out int selection) || selection < 0 || selection > _catalog.Count)
+                if (startInput is not ("y" or "yes"))
                 {
-                    _logger.LogWarning("Invalid selection. Please enter a number from the menu.");
+                    _logger.LogWarning("Invalid input. Please enter 'y' for yes, 'n' for no, or 'quit' to exit.");
                     continue;
                 }
 
-                if (selection == 0)
+                Console.Write($"Enter customer name (press Enter for 'Customer #{customerCounter}', or 'quit'): ");
+                string? nameInput = ReadInputOrQuit(stoppingToken, preserveCase: true);
+
+                if (nameInput is null)
                 {
                     break;
                 }
 
-                var selectedFruit = _catalog[selection - 1];
-                string promptUnit = selectedFruit.PricingStrategy is PerUnitPricingStrategy ? "quantity (whole items)" : "weight (in kg)";
+                string customerName = string.IsNullOrWhiteSpace(nameInput) ? $"Customer #{customerCounter}" : nameInput;
+                customerCounter++;
 
-                Console.Write($"Enter {promptUnit} for {selectedFruit.Name}: ");
-                string? amountInput = ReadInputOrQuit(stoppingToken);
+                var currentOrder = _serviceProvider.GetRequiredService<IOrderService>();
+                Console.WriteLine($"\n--- Serving {customerName} ---");
 
-                if (amountInput is null)
+                while (!stoppingToken.IsCancellationRequested)
                 {
-                    return;
+                    try
+                    {
+                        Console.WriteLine("\nAvailable Fruits:");
+                        for (int i = 0; i < _catalog.Count; i++)
+                        {
+                            var fruit = _catalog[i];
+                            string unitLabel = fruit.PricingStrategy is PerUnitPricingStrategy ? "per item" : "per kg";
+                            Console.WriteLine($"{i + 1}. {fruit.Name} ({fruit.BasePrice:C} {unitLabel})");
+                        }
+                        Console.WriteLine("0. Checkout & print receipt (or type 'quit' to abort & close POS)");
+
+                        Console.Write("\nSelect a fruit by number: ");
+                        string? selectionInput = ReadInputOrQuit(stoppingToken);
+
+                        if (selectionInput is null)
+                        {
+                            return;
+                        }
+
+                        if (!int.TryParse(selectionInput, out int selection) || selection < 0 || selection > _catalog.Count)
+                        {
+                            _logger.LogWarning("Invalid selection. Please enter a number from the menu.");
+                            continue;
+                        }
+
+                        if (selection == 0)
+                        {
+                            break;
+                        }
+
+                        var selectedFruit = _catalog[selection - 1];
+                        string promptUnit = selectedFruit.PricingStrategy is PerUnitPricingStrategy ? "quantity (whole items)" : "weight (in kg)";
+
+                        Console.Write($"Enter {promptUnit} for {selectedFruit.Name}: ");
+                        string? amountInput = ReadInputOrQuit(stoppingToken);
+
+                        if (amountInput is null)
+                        {
+                            return;
+                        }
+
+                        if (!decimal.TryParse(amountInput, out decimal amount))
+                        {
+                            _logger.LogWarning("Invalid number entered for {FruitName}.", selectedFruit.Name);
+                            continue;
+                        }
+
+                        try
+                        {
+                            currentOrder.AddItem(selectedFruit, amount);
+                            Console.WriteLine($"Added {amount} of {selectedFruit.Name}. (Running Total: {currentOrder.CalculateTotal():C})");
+                        }
+                        catch (ArgumentException ex)
+                        {
+                            _logger.LogWarning("Validation error: {Message}", ex.Message);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "An unexpected error occurred while processing the order.");
+                        break;
+                    }
                 }
 
-                if (!decimal.TryParse(amountInput, out decimal amount))
+                if (stoppingToken.IsCancellationRequested)
                 {
-                    _logger.LogWarning("Invalid number entered for {FruitName}.", selectedFruit.Name);
-                    continue;
+                    break;
                 }
 
-                try
+                Console.WriteLine($"\nReceipt for {customerName}:");
+                currentOrder.PrintReceipt();
+
+                lock (_ordersLock)
                 {
-                    currentOrder.AddItem(selectedFruit, amount);
-                    Console.WriteLine($"Added {amount} of {selectedFruit.Name}. (Running Total: {currentOrder.CalculateTotal():C})");
-                }
-                catch (ArgumentException ex)
-                {
-                    _logger.LogWarning("Validation error: {Message}", ex.Message);
+                    _completedOrders.Add((customerName, currentOrder));
                 }
             }
-
-            if (stoppingToken.IsCancellationRequested)
+            catch(Exception ex)
             {
+                _logger.LogError(ex, "An unexpected error occurred while processing the order.");
                 break;
-            }
-
-            Console.WriteLine($"\nReceipt for {customerName}:");
-            currentOrder.PrintReceipt();
-
-            lock (_ordersLock)
-            {
-                _completedOrders.Add((customerName, currentOrder));
-            }
+            }            
         }
     }
 
