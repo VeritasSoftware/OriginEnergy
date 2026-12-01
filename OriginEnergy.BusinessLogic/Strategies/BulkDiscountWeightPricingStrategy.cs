@@ -12,8 +12,8 @@ public class BulkDiscountWeightPricingStrategy : IPricingStrategy
         if (discountThresholdKg < 0)
             throw new ArgumentException("Threshold cannot be negative.", nameof(discountThresholdKg));
 
-        if (discountPercentage is < 0 or > 1)
-            throw new ArgumentException("Discount percentage must be between 0.0 and 1.0.", nameof(discountPercentage));
+        if (discountPercentage is < 0 or > 100)
+            throw new ArgumentException("Discount percentage must be between 0 and 100.", nameof(discountPercentage));
 
         _discountThresholdKg = discountThresholdKg;
         _discountPercentage = discountPercentage;
@@ -28,7 +28,7 @@ public class BulkDiscountWeightPricingStrategy : IPricingStrategy
 
         if (weightInKg > _discountThresholdKg)
         {
-            return rawTotal * (1 - _discountPercentage);
+            return rawTotal * (1 - (_discountPercentage/100));
         }
 
         return rawTotal;

@@ -52,7 +52,7 @@ public class PricingStrategyTests
         decimal weight, decimal expectedTotal)
     {
         // Arrange
-        var strategy = new BulkDiscountWeightPricingStrategy(discountThresholdKg: 2.0m, discountPercentage: 0.10m);
+        var strategy = new BulkDiscountWeightPricingStrategy(discountThresholdKg: 2.0m, discountPercentage: 10m);
         decimal basePrice = 5.00m;
 
         // Act

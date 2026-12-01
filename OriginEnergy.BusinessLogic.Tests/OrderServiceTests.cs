@@ -12,7 +12,7 @@ public class OrderServiceTests
         // Arrange
         var apple = new Fruit("Apple", 2.00m, new PerWeightPricingStrategy());
         var banana = new Fruit("Banana", 0.30m, new PerUnitPricingStrategy());
-        var cherry = new Fruit("Cherry", 5.00m, new BulkDiscountWeightPricingStrategy(2.0m, 0.10m));
+        var cherry = new Fruit("Cherry", 5.00m, new BulkDiscountWeightPricingStrategy(2.0m, 10m));
 
         var order = new OrderService();
         order.AddItem(apple, 1.5m);  // $3.00

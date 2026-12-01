@@ -4,6 +4,11 @@
     <File Path="README.md" />
     <File Path="UML.txt" />
   </Folder>
-  <Project Path="OriginEnergy.BusinessLogic.Tests/OriginEnergy.BusinessLogic.Tests.csproj" />
-  <Project Path="OriginEnergy.BusinessLogic/OriginEnergy.BusinessLogic.csproj" />
+  <Folder Name="/src/">
+    <Project Path="OriginEnergy.App/OriginEnergy.App.csproj" />
+    <Project Path="OriginEnergy.BusinessLogic/OriginEnergy.BusinessLogic.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="OriginEnergy.BusinessLogic.Tests/OriginEnergy.BusinessLogic.Tests.csproj" />
+  </Folder>
 </Solution>
