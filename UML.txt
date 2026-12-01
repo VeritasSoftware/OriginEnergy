@@ -1,39 +1,52 @@
 @startuml
+skinparam nodesep 70
+skinparam ranksep 60
+skinparam linetype ortho
+
 interface IPricingStrategy
 {
   +decimal CalculatePrice(decimal basePrice, decimal quantityOrWeight)
 }
 
-class PerUnitPricingStrategy implements  IPricingStrategy
+class PerUnitPricingStrategy
 {
     +public decimal CalculatePrice(decimal basePrice, decimal quantity)    
 }
 
-class PerWeightPricingStrategy implements IPricingStrategy
+class PerWeightPricingStrategy
 {
     +public decimal CalculatePrice(decimal basePrice, decimal weightInKg)
 }
 
+class BulkDiscountWeightPricingStrategy
+{
+    +public BulkDiscountWeightPricingStrategy(decimal discountThresholdKg, decimal discountPercentage)
+    +public decimal CalculatePrice(decimal basePrice, decimal weightInKg)
+}
+
+' 1. Symmetric tree for the top two classes
+IPricingStrategy <|.. PerUnitPricingStrategy
+IPricingStrategy <|.. PerWeightPricingStrategy
+
+' 2. Keep top two side-by-side
+PerUnitPricingStrategy -[hidden]right-> PerWeightPricingStrategy
+
+' 3. Center BulkDiscount directly beneath both
 PerUnitPricingStrategy -[hidden]down-> BulkDiscountWeightPricingStrategy
 PerWeightPricingStrategy -[hidden]down-> BulkDiscountWeightPricingStrategy
 
-class BulkDiscountWeightPricingStrategy implements IPricingStrategy
-{
-    +public BulkDiscountWeightPricingStrategy(decimal discountThresholdKg, decimal discountPercentage)
+' 4. Draw the 3rd realization arrow WITHOUT distorting the layout grid!
+IPricingStrategy <|..[norank] BulkDiscountWeightPricingStrategy
 
-    +public decimal CalculatePrice(decimal basePrice, decimal weightInKg)
-}
-
-BulkDiscountWeightPricingStrategy -[hidden]d-> BaseProduct : next step
+' --- Rest of your vertical spine ---
+BulkDiscountWeightPricingStrategy -[hidden]d-> BaseProduct
 
 abstract class BaseProduct
 {
     +public string Name { get; }
     +public decimal BasePrice { get; }
     +public IPricingStrategy PricingStrategy { get; }
-
     +protected BaseProduct(string name, decimal basePrice, IPricingStrategy pricingStrategy)
-
     +public virtual decimal CalculateCost(decimal quantityOrWeight)
 }
 
@@ -42,37 +55,30 @@ class Fruit extends BaseProduct
     +public Fruit(string name, decimal basePrice, IPricingStrategy pricingStrategy)
 }
 
-Fruit -[hidden]d-> OrderItem : next step
+Fruit -[hidden]d-> OrderItem
 
 class OrderItem
 {
     +public BaseProduct Product { get; }
     +public decimal QuantityOrWeight { get; }
-
     +public OrderItem(BaseProduct product, decimal quantityOrWeight)
-
     +public decimal GetTotalCost()
 }
 
-OrderItem -[hidden]d-> IOrderService : next step
+OrderItem -[hidden]d-> IOrderService
 
 interface IOrderService
 {
     +IReadOnlyList<OrderItem> Items { get; }
-
     +void AddItem<TProduct>(TProduct product, decimal quantityOrWeight) where TProduct : BaseProduct
-
-    +decimal CalculateTotal();
-
-    +void PrintReceipt();
+    +decimal CalculateTotal()
+    +void PrintReceipt()
 }
 
 class OrderService implements IOrderService
 {
     +public void AddItem<TProduct>(TProduct product, decimal quantityOrWeight) where TProduct : BaseProduct
-
     +public decimal CalculateTotal()
-
     +public void PrintReceipt()
 }
 @enduml
